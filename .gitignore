@@ -1,0 +1,19 @@
+# Dependências
+/node_modules
+
+# Build e cache do Angular
+/dist
+/.angular/cache
+/tmp
+/out-tsc
+/bazel-out
+
+# Testes e cobertura
+/coverage
+
+# Logs e arquivos temporários
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store
+Thumbs.db

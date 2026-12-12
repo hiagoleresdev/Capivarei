@@ -1,0 +1,77 @@
+<section class="panel">
+  <div class="panel-header">
+    <h2>Conectar conta do Chess.com</h2>
+    <p class="subtitle">
+      Digite seu usuário público do Chess.com para importar suas últimas partidas padrão.
+    </p>
+  </div>
+
+  <form class="search-form" (submit)="onSubmit($event)">
+    <input
+      type="text"
+      class="username-input"
+      placeholder="Ex: Hikaru ou seu nick do Chess.com"
+      [value]="username()"
+      (input)="onUsernameInput($event)"
+      [disabled]="loading()"
+      autocomplete="username"
+    />
+    <button type="submit" class="search-button" [disabled]="loading()">
+      {{ loading() ? 'Buscando...' : 'Buscar partidas' }}
+    </button>
+  </form>
+
+  @if (errorMessage(); as error) {
+    <div class="alert error" role="alert">
+      {{ error }}
+    </div>
+  }
+
+  @if (hasSearched() && !loading() && !errorMessage() && games().length === 0) {
+    <div class="alert empty">
+      Nenhuma partida padrão com PGN foi encontrada para este usuário.
+    </div>
+  }
+
+  @if (games().length > 0) {
+    <div class="games-header">
+      <span>Últimas {{ games().length }} partidas</span>
+    </div>
+
+    <ul class="games-list">
+      @for (game of games(); track game.id) {
+        <li>
+          <button
+            type="button"
+            class="game-item"
+            [class.selected]="selectedGameId() === game.id"
+            (click)="selectGame(game)"
+          >
+            <div class="game-main">
+              <span
+                class="piece-dot"
+                [class.white]="game.userColor === 'white'"
+                [class.black]="game.userColor === 'black'"
+                [title]="game.userColor === 'white' ? 'Você jogou de Brancas' : 'Você jogou de Pretas'"
+              ></span>
+              <span class="opponent">vs {{ game.opponentUsername }} ({{ game.opponentRating }})</span>
+              <span class="time-badge">{{ formatTimeClass(game.timeClass) }}</span>
+            </div>
+
+            <div class="game-meta">
+              <span
+                class="outcome-badge"
+                [class.win]="game.outcome === 'win'"
+                [class.loss]="game.outcome === 'loss'"
+                [class.draw]="game.outcome === 'draw'"
+              >
+                {{ game.resultDetail }}
+              </span>
+              <span class="date">{{ game.endTime * 1000 | date: 'dd/MM/yyyy HH:mm' }}</span>
+            </div>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</section>

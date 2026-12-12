@@ -1,0 +1,48 @@
+<div class="app-layout">
+  <header class="topbar">
+    <div class="brand">
+      <span class="badge">Capivarei</span>
+      <h1>Revisão de Capivaradas</h1>
+    </div>
+    <p class="tagline">Conecte seu Chess.com, encontre seus blunders e treine os lances certos.</p>
+  </header>
+
+  <main class="workspace">
+    <div class="sidebar">
+      <app-connect-chess-com (gameSelected)="onGameSelected($event)" />
+    </div>
+
+    <section class="stage-card">
+      @if (selectedGame(); as game) {
+        <div class="selected-summary">
+          <div class="summary-top">
+            <span class="pill">Partida selecionada</span>
+            <a [href]="game.url" target="_blank" rel="noopener noreferrer" class="ext-link">
+              Abrir no Chess.com ↗
+            </a>
+          </div>
+
+          <h2>
+            Você ({{ game.userColor === 'white' ? 'Brancas' : 'Pretas' }}, {{ game.userRating }})
+            vs
+            {{ game.opponentUsername }} ({{ game.opponentRating }})
+          </h2>
+
+          <p class="muted">
+            Resultado: <strong>{{ game.resultDetail }}</strong> · Ritmo: <strong>{{ game.timeClass }}</strong>
+          </p>
+
+          <div class="next-step-box">
+            <strong>Próximo passo (Passo 3):</strong>
+            vamos renderizar o tabuleiro interativo aqui com <code>chessground</code> + <code>chess.js</code> para navegar pelos lances dessa partida.
+          </div>
+        </div>
+      } @else {
+        <div class="placeholder">
+          <h2>Nenhuma partida selecionada</h2>
+          <p>Busque seu usuário do Chess.com ao lado e clique em uma partida para prepará-la para análise.</p>
+        </div>
+      }
+    </section>
+  </main>
+</div>
