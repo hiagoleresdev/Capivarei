@@ -1,0 +1,193 @@
+<div class="review-shell">
+  <div class="review-topbar">
+    <div>
+      <h2>
+        Você ({{ game().userColor === 'white' ? 'Brancas' : 'Pretas' }}, {{ game().userRating }})
+        vs
+        {{ game().opponentUsername }} ({{ game().opponentRating }})
+      </h2>
+      <p class="meta">
+        Resultado: <strong>{{ game().resultDetail }}</strong> · Ritmo: <strong>{{ game().timeClass }}</strong>
+      </p>
+    </div>
+
+    <div class="mode-switch">
+      <button
+        type="button"
+        class="mode-btn"
+        [class.active]="viewMode() === 'review'"
+        (click)="viewMode.set('review')"
+      >
+        Capivaradas ({{ puzzles().length }})
+      </button>
+      <button
+        type="button"
+        class="mode-btn"
+        [class.active]="viewMode() === 'full-game'"
+        (click)="viewMode.set('full-game')"
+      >
+        Partida completa
+      </button>
+    </div>
+  </div>
+
+  @if (viewMode() === 'full-game') {
+    <app-game-viewer [game]="game()" />
+  } @else if (analyzing()) {
+    <div class="analyzing-box">
+      <h3>Analisando suas jogadas com o Stockfish...</h3>
+      <p>
+        Procurando capivaradas na partida
+        @if (progressTotal() > 0) {
+          ({{ progressDone() }} / {{ progressTotal() }} lances)
+        }
+      </p>
+      <div class="progress-track">
+        <div class="progress-fill" [style.width.%]="progressPercent()"></div>
+      </div>
+    </div>
+  } @else {
+    @if (analysisError(); as err) {
+      <div class="error-box">
+        <p>{{ err }}</p>
+        <div class="error-actions">
+          <button type="button" class="action-btn primary" (click)="retryAnalysis()">
+            Tentar novamente
+          </button>
+          <button type="button" class="action-btn" (click)="viewMode.set('full-game')">
+            Ver partida completa
+          </button>
+        </div>
+      </div>
+    } @else if (puzzles().length === 0) {
+      <div class="clean-game-box">
+        <h3>Nenhuma capivarada encontrada nesta partida!</h3>
+        <p>
+          O Stockfish não detectou erros graves (&ge; 2.0 peões) nos seus lances dessa partida.
+        </p>
+        <button type="button" class="action-btn primary" (click)="viewMode.set('full-game')">
+          Abrir partida completa
+        </button>
+      </div>
+    } @else {
+      @if (activePuzzle(); as puzzle) {
+    <div class="review-layout">
+      <div class="board-col">
+        <app-chess-board
+          [fen]="boardFen()"
+          [orientation]="boardOrientation()"
+          [turnColor]="boardTurnColor()"
+          [lastMove]="boardLastMove()"
+          [movableColor]="boardMovableColor()"
+          [dests]="boardDests()"
+          [autoShapes]="boardShapes()"
+          (movePlayed)="onAttemptMove($event)"
+        />
+      </div>
+
+      <div class="side-col">
+        <div class="blunder-tabs" role="tablist" aria-label="Lista de blunders">
+          @for (item of puzzles(); track item.id; let idx = $index) {
+            <button
+              type="button"
+              role="tab"
+              class="blunder-tab"
+              [class.active]="activeIndex() === idx"
+              [class.solved]="item.status === 'solved'"
+              [class.revealed]="item.status === 'revealed'"
+              [attr.aria-selected]="activeIndex() === idx"
+              (click)="selectPuzzle(idx)"
+            >
+              <span>{{ idx + 1 }}/{{ puzzles().length }}</span>
+              @if (item.status === 'solved') {
+                <span class="tab-mark">✓</span>
+              } @else if (item.status === 'revealed') {
+                <span class="tab-mark">👁</span>
+              }
+            </button>
+          }
+        </div>
+
+        <div class="challenge-card">
+          <div class="challenge-header">
+            <span class="blunder-pill">
+              Blunder {{ activeIndex() + 1 }}/{{ puzzles().length }} · Lance {{ puzzle.moveNumber }}
+            </span>
+            <span class="progress-pill">
+              Resolvidos: {{ solvedCount() }}/{{ puzzles().length }}
+            </span>
+          </div>
+
+          <h3>Tente achar o lance certo!</h3>
+          <p class="prompt-text">
+            Na partida você jogou <strong class="bad-move">{{ puzzle.playedMoveSan }}</strong>
+            (perdeu ~{{ (puzzle.cpLoss / 100).toFixed(1) }} peões). Arraste uma peça no tabuleiro para jogar uma alternativa melhor.
+          </p>
+
+          @if (evaluatingAttempt()) {
+            <div class="feedback neutral">
+              Avaliando seu lance com o Stockfish...
+            </div>
+          } @else {
+            @if (attemptFeedback(); as feedback) {
+              <div
+                class="feedback"
+                [class.success]="feedback.accepted"
+                [class.warning]="!feedback.accepted"
+              >
+                <strong>{{ feedback.message }}</strong>
+                @if (feedback.accepted && !allSolved()) {
+                  <button type="button" class="inline-next-btn" (click)="goToNextPending()">
+                    Próximo blunder →
+                  </button>
+                }
+              </div>
+            }
+          }
+
+          @if (showSolution()) {
+            <div class="solution-box">
+              Melhor lance sugerido pelo Stockfish: <strong>{{ puzzle.bestMoveSan }}</strong>
+            </div>
+          } @else if (showHint()) {
+            <div class="hint-box">
+              Dica: a peça destacada em amarelo tem o melhor lance.
+            </div>
+          }
+
+          @if (allSolved()) {
+            <div class="all-done-box">
+              Parabéns! Você acertou todas as {{ puzzles().length }} capivaradas desta partida.
+            </div>
+          }
+
+          <div class="actions-row">
+            <button
+              type="button"
+              class="action-btn"
+              (click)="revealHint()"
+              [disabled]="showHint() || showSolution() || puzzle.status === 'solved'"
+            >
+              Dica
+            </button>
+            <button
+              type="button"
+              class="action-btn"
+              (click)="revealSolution()"
+              [disabled]="showSolution()"
+            >
+              Ver melhor lance
+            </button>
+            @if (puzzle.status !== 'pending') {
+              <button type="button" class="action-btn" (click)="resetCurrentPuzzle()">
+                Tentar de novo
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+      }
+    }
+  }
+</div>

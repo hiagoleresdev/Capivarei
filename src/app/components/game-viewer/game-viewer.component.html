@@ -1,0 +1,102 @@
+<div class="viewer">
+  <div class="viewer-header">
+    <div>
+      <h2>
+        Você ({{ game().userColor === 'white' ? 'Brancas' : 'Pretas' }}, {{ game().userRating }})
+        vs
+        {{ game().opponentUsername }} ({{ game().opponentRating }})
+      </h2>
+      <p class="meta">
+        Resultado: <strong>{{ game().resultDetail }}</strong> · Ritmo: <strong>{{ game().timeClass }}</strong>
+      </p>
+    </div>
+
+    <a [href]="game().url" target="_blank" rel="noopener noreferrer" class="ext-link">
+      Ver no Chess.com ↗
+    </a>
+  </div>
+
+  @if (parsedTimeline().error; as pgnError) {
+    <div class="error-box">{{ pgnError }}</div>
+  } @else {
+    <div class="viewer-body">
+      <div class="board-column">
+        <app-chess-board
+          [fen]="activeFen()"
+          [orientation]="orientation()"
+          [turnColor]="activeTurnColor()"
+          [lastMove]="activeLastMove()"
+          [movableColor]="activeTurnColor()"
+          [dests]="legalDests()"
+          (movePlayed)="onBoardMove($event)"
+        />
+
+        <div class="controls">
+          <button type="button" class="ctrl-btn" (click)="goFirst()" [disabled]="currentPly() === 0 && !isExploring()" title="Início">
+            |&lt;
+          </button>
+          <button type="button" class="ctrl-btn" (click)="goPrev()" [disabled]="currentPly() === 0 && !isExploring()" title="Lance anterior (←)">
+            &lt;
+          </button>
+          <button type="button" class="ctrl-btn" (click)="goNext()" [disabled]="currentPly() >= parsedTimeline().steps.length - 1" title="Próximo lance (→)">
+            &gt;
+          </button>
+          <button type="button" class="ctrl-btn" (click)="goLast()" [disabled]="currentPly() >= parsedTimeline().steps.length - 1 && !isExploring()" title="Último lance">
+            &gt;|
+          </button>
+          <button type="button" class="ctrl-btn flip-btn" (click)="flipBoard()">
+            Girar tabuleiro
+          </button>
+        </div>
+
+        @if (isExploring()) {
+          <div class="explore-banner">
+            <span>Você moveu peças fora da partida (modo exploração).</span>
+            <button type="button" class="reset-btn" (click)="clearExploration()">Voltar à partida</button>
+          </div>
+        }
+      </div>
+
+      <div class="moves-column">
+        <div class="moves-header">
+          <span>Lances da partida</span>
+          <span class="ply-counter">
+            Lance {{ currentPly() }} / {{ parsedTimeline().steps.length - 1 }}
+          </span>
+        </div>
+
+        <div class="moves-grid">
+          @for (row of moveRows(); track row.moveNumber) {
+            <div class="move-row">
+              <span class="move-num">{{ row.moveNumber }}.</span>
+
+              @if (row.white; as whiteMove) {
+                <button
+                  type="button"
+                  class="move-btn"
+                  [class.active]="!isExploring() && currentPly() === whiteMove.ply"
+                  (click)="goToPly(whiteMove.ply)"
+                >
+                  {{ whiteMove.san }}
+                </button>
+              } @else {
+                <span class="move-spacer">...</span>
+              }
+
+              @if (row.black; as blackMove) {
+                <button
+                  type="button"
+                  class="move-btn"
+                  [class.active]="!isExploring() && currentPly() === blackMove.ply"
+                  (click)="goToPly(blackMove.ply)"
+                >
+                  {{ blackMove.san }}
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</div>
